@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ruben's To-Do List</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --gray: #6b7280;
+      --light: #f3f4f6;
+      --dark: #1f2937;
+      --danger: #ef4444;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: var(--dark);
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      padding: 1.5rem;
+      background: var(--light);
+    }
+
+    input {
+      flex: 1;
+      padding: 0.9rem 1.2rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.9rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .todo-list {
+      padding: 1rem;
+    }
+
+    .todo-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.2rem;
+      background: white;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: all 0.2s;
+    }
+
+    .todo-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+    }
+
+    .todo-text {
+      flex: 1;
+    }
+
+    .todo-title {
+      font-weight: 600;
+      color: var(--dark);
+    }
+
+    .todo-desc {
+      color: var(--gray);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .actions button {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      transition: color 0.2s;
+    }
+
+    .delete-btn {
+      color: var(--danger);
+    }
+
+    .delete-btn:hover {
+      color: #dc2626;
+      transform: scale(1.2);
+    }
+
+    .completed {
+      opacity: 0.7;
+      text-decoration: line-through;
+    }
+
+    @media (max-width: 480px) {
+      .input-group {
+        flex-direction: column;
+      }
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ruben's To-Do List</h1>
+    </header>
+
+    <div class="input-group">
+      <input id="title" placeholder="What needs to be done?" autofocus />
+      <input id="desc" placeholder="Details (optional)" />
+      <button onclick="addTodo()">Add</button>
+    </div>
+
+    <div class="todo-list" id="todos"></div>
+  </div>
+
+  <script>
+    const apiUrl = 'http://52.55.241.129:5000/todos'; // ← YOUR public IP here
+
+    async function loadTodos() {
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('Failed to load tasks');
+        const todos = await res.json();
+        console.log('Loaded tasks:', todos);
+
+        const list = document.getElementById('todos');
+        list.innerHTML = '';
+
+        todos.forEach(t => {
+          const item = document.createElement('div');
+          item.className = 'todo-item';
+          item.innerHTML = `
+            <div class="todo-text ${t.completed ? 'completed' : ''}">
+              <div class="todo-title">${t.title}</div>
+              ${t.description ? `<div class="todo-desc">${t.description}</div>` : ''}
+            </div>
+            <div class="actions">
+              <button class="delete-btn" onclick="deleteTodo(${t.id})">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      } catch (e) {
+        console.error('Load error:', e);
+        document.getElementById('todos').innerHTML = '<p style="color:red; text-align:center;">Error loading tasks</p>';
+      }
+    }
+
+    async function addTodo() {
+      const title = document.getElementById('title').value.trim();
+      const desc = document.getElementById('desc').value.trim();
+      if (!title) return;
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, description: desc })
+        });
+
+        if (!res.ok) throw new Error('Failed to add task');
+
+        document.getElementById('title').value = '';
+        document.getElementById('desc').value = '';
+        loadTodos();
+      } catch (e) {
+        console.error('Add error:', e);
+        alert('Failed to add task');
+      }
+    }
+
+    async function deleteTodo(id) {
+      if (!confirm('Delete this task?')) return;
+
+      try {
+        const res = await fetch(`${apiUrl}/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!res.ok) {
+          const error = await res.json();
+          throw new Error(error.error || 'Failed to delete');
+        }
+
+        loadTodos();
+      } catch (e) {
+        console.error('Delete error:', e);
+        alert('Failed to delete task');
+      }
+    }
+
+    // Load tasks when page opens
+    loadTodos();
+  </script>
+</body>
+</html>
